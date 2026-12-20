@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>狼人殺發牌工具</title>
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&display=swap');
+        
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #1a202c; /* Dark theme */
+            color: #e2e8f0;
+            overflow-x: hidden;
+        }
+
+        .card-container {
+            perspective: 1000px;
+            width: 300px;
+            height: 400px;
+            margin: 0 auto;
+        }
+
+        .card {
+            width: 100%;
+            height: 100%;
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .card.is-flipped {
+            transform: rotateY(180deg);
+        }
+
+        .card__face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            border-radius: 1rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.5), 0 4px 6px -2px rgba(0, 0, 0, 0.25);
+            border: 2px solid #4a5568;
+        }
+
+        .card__face--front {
+            background: linear-gradient(135deg, #2d3748, #1a202c);
+            color: #cbd5e0;
+        }
+
+        .card__face--back {
+            background: linear-gradient(135deg, #e2e8f0, #cbd5e0);
+            color: #1a202c;
+            transform: rotateY(180deg);
+        }
+
+        /* Number input styling overrides for cleaner look */
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            opacity: 1;
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .animate-fade-in {
+            animation: fadeIn 0.4s ease-out forwards;
+        }
+        
+        .hide {
+            display: none !important;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <header class="bg-gray-800 p-4 shadow-md text-center border-b border-gray-700">
+        <h1 class="text-2xl font-bold text-gray-100 tracking-wider">🐺 狼人殺發牌器 🌕</h1>
+    </header>
+
+    <main class="flex-grow flex items-center justify-center p-4">
+        
+        <!-- View 1: Setup View -->
+        <div id="setup-view" class="w-full max-w-md bg-gray-800 rounded-2xl shadow-xl p-6 border border-gray-700 animate-fade-in">
+            <h2 class="text-xl font-bold mb-4 text-center border-b border-gray-600 pb-2">角色設定</h2>
+            
+            <div id="roles-container" class="space-y-3 mb-6">
+                <!-- Base Roles -->
+                <div class="flex items-center justify-between bg-gray-700 p-3 rounded-lg">
+                    <span class="text-lg font-bold text-red-400">🐺 狼人</span>
+                    <div class="flex items-center space-x-2">
+                        <button type="button" class="bg-gray-600 hover:bg-gray-500 text-white w-8 h-8 rounded-full focus:outline-none transition-colors" onclick="updateRoleCount('wolf', -1)">-</button>
+                        <input type="number" id="count-wolf" value="3" min="0" class="w-12 text-center bg-gray-900 text-white border border-gray-600 rounded-md py-1" readonly>
+                        <button type="button" class="bg-gray-600 hover:bg-gray-500 text-white w-8 h-8 rounded-full focus:outline-none transition-colors" onclick="updateRoleCount('wolf', 1)">+</button>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between bg-gray-700 p-3 rounded-lg">
+                    <span class="text-lg font-bold text-blue-300">🧑 平民</span>
+                    <div class="flex items-center space-x-2">
+                        <button type="button" class="bg-gray-600 hover:bg-gray-500 text-white w-8 h-8 rounded-full focus:outline-none transition-colors" onclick="updateRoleCount('villager', -1)">-</button>
+                        <input type="number" id="count-villager" value="3" min="0" class="w-12 text-center bg-gray-900 text-white border border-gray-600 rounded-md py-1" readonly>
+                        <button type="button" class="bg-gray-600 hover:bg-gray-500 text-white w-8 h-8 rounded-full focus:outline-none transition-colors" onclick="updateRoleCount('villager', 1)">+</button>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between bg-gray-700 p-3 rounded-lg">
+                    <span class="text-lg font-bold text-purple-400">🧙‍♀️ 女巫</span>
+                    <div class="flex items-center space-x-2">
+                        <button type="button" class="bg-gray-600 hover:bg-gray-500 text-white w-8 h-8 rounded-full focus:outline-none transition-colors" onclick="updateRoleCount('witch', -1)">-</button>
+                        <input type="number" id="count-witch" value="1" min="0" class="w-12 text-center bg-gray-900 text-white border border-gray-600 rounded-md py-1" readonly>
+                        <button type="button" class="bg-gray-600 hover:bg-gray-500 text-white w-8 h-8 rounded-full focus:outline-none transition-colors" onclick="updateRoleCount('witch', 1)">+</button>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between bg-gray-700 p-3 rounded-lg">
+                    <span class="text-lg font-bold text-yellow-300">👁️ 預言家</span>
+                    <div class="flex items-center space-x-2">
+                        <button type="button" class="bg-gray-600 hover:bg-gray-500 text-white w-8 h-8 rounded-full focus:outline-none transition-colors" onclick="updateRoleCount('seer', -1)">-</button>
+                        <input type="number" id="count-seer" value="1" min="0" class="w-12 text-center bg-gray-900 text-white border border-gray-600 rounded-md py-1" readonly>
+                        <button type="button" class="bg-gray-600 hover:bg-gray-500 text-white w-8 h-8 rounded-full focus:outline-none transition-colors" onclick="updateRoleCount('seer', 1)">+</button>
+                    </div>
+                </div>
+                
+                <!-- Container for custom roles -->
+                <div id="custom-roles-list" class="space-y-3"></div>
+            </div>
+
+            <div class="mb-6 p-4 bg-gray-900 rounded-xl border border-gray-700">
+                <h3 class="text-sm font-semibold text-gray-400 mb-2">新增進階角色</h3>
+                <div class="flex space-x-2">
+                    <input type="text" id="new-role-name" placeholder="例如: 獵人, 守衛..." class="flex-grow bg-gray-800 text-white border border-gray-600 rounded-md px-3 py-2 focus:outline-none focus:border-blue-500">
+                    <button onclick="addCustomRole()" class="bg-gray-600 hover:bg-gray-500 text-white px-4 py-2 rounded-md transition-colors whitespace-nowrap">新增</button>
+                </div>
+            </div>
+
+            <div class="flex justify-between items-center bg-gray-900 p-3 rounded-lg mb-6 border border-gray-700">
+                <span class="font-bold">總人數：</span>
+                <span id="total-players" class="text-xl font-bold text-green-400">8</span>
+            </div>
+
+            <button onclick="startGame()" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 px-4 rounded-xl shadow-lg transition-transform transform active:scale-95 text-lg">
+                開始發牌
+            </button>
+        </div>
+
+        <!-- View 2: Dealing View -->
+        <div id="deal-view" class="w-full max-w-md hide text-center">
+            
+            <!-- Turn indicator -->
+            <div class="mb-6 animate-fade-in">
+                <h2 class="text-2xl font-bold text-gray-200">
+                    請 <span id="current-player-num" class="text-blue-400 text-3xl mx-1">1</span> 號玩家查看
+                </h2>
+                <p class="text-gray-400 mt-2 text-sm">點擊下方卡牌查看你的角色</p>
+            </div>
+
+            <!-- The Card -->
+            <div class="card-container" id="player-card" onclick="flipCard()">
+                <div class="card">
+                    <!-- Front (Hidden State) -->
+                    <div class="card__face card__face--front">
+                        <div class="text-5xl mb-4 opacity-50">🐺</div>
+                        <h3 class="text-2xl font-bold tracking-widest">狼人殺</h3>
+                        <p class="text-gray-500 mt-4 text-sm tracking-wider">點擊翻牌</p>
+                    </div>
+                    <!-- Back (Revealed State) -->
+                    <div class="card__face card__face--back relative overflow-hidden">
+                        <!-- Decorative background element -->
+                        <div class="absolute -right-10 -bottom-10 opacity-10 text-[150px] pointer-events-none" id="card-bg-icon">🐺</div>
+                        
+                        <h4 class="text-lg font-semibold text-gray-600 mb-2">你的角色是</h4>
+                        <div class="text-6xl mb-4" id="role-icon">🐺</div>
+                        <h3 class="text-4xl font-extrabold mb-6 text-gray-800" id="role-name">狼人</h3>
+                        
+                        <div class="absolute bottom-6 w-full px-6">
+                            <button onclick="confirmAndNext(event)" class="w-full bg-red-500 hover:bg-red-600 text-white font-bold py-3 px-4 rounded-xl shadow-md transition-colors text-lg flex items-center justify-center animate-pulse">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                </svg>
+                                記住後點此蓋牌
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pass Device Overlay -->
+            <div id="pass-device-overlay" class="fixed inset-0 bg-gray-900 bg-opacity-95 z-50 flex flex-col items-center justify-center p-6 hide">
+                <div class="bg-gray-800 p-8 rounded-2xl shadow-2xl border border-gray-700 text-center max-w-sm w-full animate-fade-in">
+                    <div class="text-6xl mb-6">📱👉</div>
+                    <h2 class="text-2xl font-bold text-white mb-4 border-b border-gray-600 pb-4">請將手機傳給下一位</h2>
+                    <p class="text-gray-300 mb-8 text-lg">輪到 <span id="next-player-num" class="text-blue-400 font-bold text-2xl mx-1">2</span> 號玩家</p>
+                    <button onclick="readyForNext()" class="w-full bg-green-600 hover:bg-green-500 text-white font-bold py-4 px-4 rounded-xl shadow-lg transition-transform transform active:scale-95 text-xl">
+                        我是 <span id="confirm-next-num">2</span> 號，準備好了
+                    </button>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- View 3: End Summary View -->
+        <div id="end-view" class="w-full max-w-md bg-gray-800 rounded-2xl shadow-xl p-8 border border-gray-700 text-center hide animate-fade-in">
+            <div class="text-5xl mb-4">✅</div>
+            <h2 class="text-3xl font-bold text-white mb-6">發牌完畢</h2>
+            <p class="text-gray-300 mb-8">所有玩家皆已確認身分。<br>請法官開始主持遊戲！</p>
+            
+            <div class="bg-gray-900 p-4 rounded-lg mb-8 text-left border border-gray-700">
+                <h3 class="text-gray-400 text-sm font-semibold mb-2">本次配置確認</h3>
+                <ul id="summary-list" class="space-y-1 text-gray-300 text-sm">
+                    <!-- Populated via JS -->
+                </ul>
+            </div>
+
+            <button onclick="resetGame()" class="w-full bg-gray-600 hover:bg-gray-500 text-white font-bold py-3 px-4 rounded-xl transition-colors">
+                重新設定
+            </button>
+        </div>
+
+    </main>
+
+    <!-- Custom Alert Box -->
+    <div id="custom-alert" class="fixed inset-0 bg-black bg-opacity-70 z-50 flex items-center justify-center p-4 hide">
+        <div class="bg-gray-800 p-6 rounded-xl shadow-2xl border border-red-900 max-w-sm w-full text-center">
+            <div class="text-red-500 text-4xl mb-3">⚠️</div>
+            <h3 class="text-xl font-bold text-white mb-2" id="alert-title">提示</h3>
+            <p class="text-gray-300 mb-6" id="alert-message">訊息內容</p>
+            <button onclick="closeAlert()" class="bg-red-600 hover:bg-red-500 text-white font-bold py-2 px-6 rounded-lg transition-colors">
+                確定
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Data Structure for roles
+        const baseRoles = {
+            'wolf': { name: '狼人', icon: '🐺', max: 99 },
+            'villager': { name: '平民', icon: '🧑', max: 99 },
+            'witch': { name: '女巫', icon: '🧙‍♀️', max: 99 },
+            'seer': { name: '預言家', icon: '👁️', max: 99 }
+        };
+
+        // State variables
+        let customRoles = {}; // Stores dynamically added roles
+        let customRoleCounter = 0;
+        let deck = []; // The shuffled array of roles
+        let currentPlayerIndex = 0;
+        let isCardRevealed = false;
+
+        // --- Setup Logic ---
+
+        function updateRoleCount(roleId, change) {
+            const input = document.getElementById(`count-${roleId}`);
+            let currentVal = parseInt(input.value) || 0;
+            let maxVal = 99;
+            
+            // Check max limit if defined
+            if (baseRoles[roleId] && baseRoles[roleId].max) {
+                maxVal = baseRoles[roleId].max;
+            } else if (customRoles[roleId] && customRoles[roleId].max) {
+                maxVal = customRoles[roleId].max;
+            }
+
+            let newVal = currentVal + change;
+            if (newVal < 0) newVal = 0;
+            if (newVal > maxVal) newVal = maxVal;
+            
+            input.value = newVal;
+            calculateTotal();
+        }
+
+        function calculateTotal() {
+            let total = 0;
+            
+            // Sum base roles
+            for (let roleId in baseRoles) {
+                const el = document.getElementById(`count-${roleId}`);
+                if (el) total += parseInt(el.value) || 0;
+            }
+            
+            // Sum custom roles
+            for (let roleId in customRoles) {
+                const el = document.getElementById(`count-${roleId}`);
+                if (el) total += parseInt(el.value) || 0;
+            }
+
+            document.getElementById('total-players').innerText = total;
+            return total;
+        }
+
+        function addCustomRole() {
+            const inputEl = document.getElementById('new-role-name');
+            const roleName = inputEl.value.trim();
+            
+            if (!roleName) {
+                showAlert('錯誤', '請輸入角色名稱');
+                return;
+            }
+
+            const roleId = 'custom_' + customRoleCounter++;
+            
+            // Assign a generic icon based on first character or just a generic one
+            const icon = '🎭'; 
+            
+            customRoles[roleId] = { name: roleName, icon: icon, max: 99 };
+            
+            const container = document.getElementById('custom-roles-list');
+            const roleDiv = document.createElement('div');
+            roleDiv.className = 'flex items-center justify-between bg-gray-700 p-3 rounded-lg animate-fade-in';
+            roleDiv.id = `container-${roleId}`;
+            
+            roleDiv.innerHTML = `
+                <div class="flex items-center space-x-2">
+                    <button onclick="removeCustomRole('${roleId}')" class="text-red-400 hover:text-red-300 focus:outline-none" title="移除角色">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                            <path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd" />
+                        </svg>
+                    </button>
+                    <span class="text-lg font-bold text-gray-200">${icon} ${roleName}</span>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <button type="button" class="bg-gray-600 hover:bg-gray-500 text-white w-8 h-8 rounded-full focus:outline-none transition-colors" onclick="updateRoleCount('${roleId}', -1)">-</button>
+                    <input type="number" id="count-${roleId}" value="1" min="0" class="w-12 text-center bg-gray-900 text-white border border-gray-600 rounded-md py-1" readonly>
+                    <button type="button" class="bg-gray-600 hover:bg-gray-500 text-white w-8 h-8 rounded-full focus:outline-none transition-colors" onclick="updateRoleCount('${roleId}', 1)">+</button>
+                </div>
+            `;
+            
+            container.appendChild(roleDiv);
+            inputEl.value = ''; // clear input
+            calculateTotal();
+        }
+
+        function removeCustomRole(roleId) {
+            const el = document.getElementById(`container-${roleId}`);
+            if (el) el.remove();
+            delete customRoles[roleId];
+            calculateTotal();
+        }
+
+        // --- Game Logic ---
+
+        function startGame() {
+            const total = calculateTotal();
+            if (total < 1) {
+                showAlert('錯誤', '總人數不能為 0');
+                return;
+            }
+
+            // Build the deck
+            deck = [];
+            const roleSummary = {};
+
+            // Add base roles
+            for (let roleId in baseRoles) {
+                const count = parseInt(document.getElementById(`count-${roleId}`).value) || 0;
+                if (count > 0) roleSummary[baseRoles[roleId].name] = count;
+                for (let i = 0; i < count; i++) {
+                    deck.push(baseRoles[roleId]);
+                }
+            }
+
+            // Add custom roles
+            for (let roleId in customRoles) {
+                const count = parseInt(document.getElementById(`count-${roleId}`).value) || 0;
+                if (count > 0) roleSummary[customRoles[roleId].name] = count;
+                for (let i = 0; i < count; i++) {
+                    deck.push(customRoles[roleId]);
+                }
+            }
+
+            // Shuffle deck (Fisher-Yates)
+            for (let i = deck.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [deck[i], deck[j]] = [deck[j], deck[i]];
+            }
+
+            // Prepare summary for end screen
+            const summaryList = document.getElementById('summary-list');
+            summaryList.innerHTML = '';
+            for(let name in roleSummary) {
+                summaryList.innerHTML += `<li>${name}: ${roleSummary[name]} 人</li>`;
+            }
+
+            // Initialize Dealing State
+            currentPlayerIndex = 0;
+            updateDealUI();
+            
+            // Switch views
+            document.getElementById('setup-view').classList.add('hide');
+            document.getElementById('deal-view').classList.remove('hide');
+        }
+
+        function updateDealUI() {
+            isCardRevealed = false;
+            document.getElementById('current-player-num').innerText = currentPlayerIndex + 1;
+            
+            const cardElement = document.querySelector('.card');
+            cardElement.classList.remove('is-flipped');
+            
+            // Set the role info for the back of the card (hidden until flipped)
+            const currentRole = deck[currentPlayerIndex];
+            document.getElementById('role-icon').innerText = currentRole.icon;
+            document.getElementById('role-name').innerText = currentRole.name;
+            document.getElementById('card-bg-icon').innerText = currentRole.icon;
+            
+            // Styling based on role type
+            const roleNameEl = document.getElementById('role-name');
+            if(currentRole.name === '狼人') {
+                roleNameEl.className = 'text-4xl font-extrabold mb-6 text-red-600';
+            } else if (currentRole.name === '平民') {
+                roleNameEl.className = 'text-4xl font-extrabold mb-6 text-blue-600';
+            } else {
+                roleNameEl.className = 'text-4xl font-extrabold mb-6 text-purple-600';
+            }
+        }
+
+        function flipCard() {
+            if (isCardRevealed) return; // Prevent flipping back immediately by clicking card
+            
+            const cardElement = document.querySelector('.card');
+            cardElement.classList.add('is-flipped');
+            isCardRevealed = true;
+        }
+
+        function confirmAndNext(event) {
+            // Stop event bubbling so it doesn't trigger the card's onclick again
+            event.stopPropagation();
+            
+            if (!isCardRevealed) return;
+
+            // Immediately hide the card visually by flipping it back
+            const cardElement = document.querySelector('.card');
+            cardElement.classList.remove('is-flipped');
+            
+            currentPlayerIndex++;
+
+            // Wait for flip animation to finish before showing overlay or ending
+            setTimeout(() => {
+                if (currentPlayerIndex < deck.length) {
+                    // Show pass device overlay
+                    document.getElementById('next-player-num').innerText = currentPlayerIndex + 1;
+                    document.getElementById('confirm-next-num').innerText = currentPlayerIndex + 1;
+                    document.getElementById('pass-device-overlay').classList.remove('hide');
+                } else {
+                    // Game setup finished
+                    document.getElementById('deal-view').classList.add('hide');
+                    document.getElementById('end-view').classList.remove('hide');
+                }
+            }, 400); // 400ms matches most of the CSS transition time
+        }
+
+        function readyForNext() {
+            document.getElementById('pass-device-overlay').classList.add('hide');
+            updateDealUI();
+        }
+
+        function resetGame() {
+            document.getElementById('end-view').classList.add('hide');
+            document.getElementById('setup-view').classList.remove('hide');
+        }
+
+        // --- Custom Alert Logic ---
+        function showAlert(title, message) {
+            document.getElementById('alert-title').innerText = title;
+            document.getElementById('alert-message').innerText = message;
+            document.getElementById('custom-alert').classList.remove('hide');
+        }
+
+        function closeAlert() {
+            document.getElementById('custom-alert').classList.add('hide');
+        }
+        
+        // Initialize total on load
+        window.onload = function() {
+            calculateTotal();
+        };
+
+    </script>
+</body>
+</html>
